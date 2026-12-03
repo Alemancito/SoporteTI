@@ -1,1 +1,39 @@
-{% extends 'base.html' %}{% block content %}<div class="heading"><div><h1>{{ title }}</h1><p class="muted">Consulta, organiza y da seguimiento a las solicitudes.</p></div><a class="btn" href="{% url 'ticket_new' %}">+ Nueva incidencia</a></div>{% if report %}<div class="stats"><article class="stat">Total<strong>{{ total }}</strong></article><article class="stat">Resueltas<strong>{{ resolved }}</strong></article><article class="stat">Horas promedio<strong>{{ average }}</strong></article></div>{% endif %}<article class="panel"><form method="get" class="filters"><input name="q" placeholder="Buscar código o asunto" value="{{ request.GET.q }}"><select name="status"><option value="">Todos los estados</option>{% for k,v in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><select name="priority"><option value="">Prioridades</option>{% for k,v in priorities %}<option value="{{ k }}" {% if request.GET.priority == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><select name="category"><option value="">Categorías</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select><label>Desde<input type="date" name="from" value="{{ request.GET.from }}"></label><label>Hasta<input type="date" name="to" value="{{ request.GET.to }}"></label><button class="btn">Filtrar</button><a class="secondary" href="{{ request.path }}">Limpiar</a></form>{% if report %}<div class="actions"><a class="secondary" href="{% url 'export' 'pdf' %}?{{ request.GET.urlencode }}">Exportar PDF</a><a class="secondary" href="{% url 'export' 'xlsx' %}?{{ request.GET.urlencode }}">Exportar Excel</a></div><p>Incidencias por área: {% for d in departments %}{{ d.requester__department|default:"Sin departamento" }} ({{ d.total }}){% if not forloop.last %} · {% endif %}{% empty %}Sin datos{% endfor %}</p>{% endif %}{% include 'table.html' %}</article>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="eyebrow">{% if report %}ANÁLISIS DE SOPORTE{% else %}GESTIÓN DE SOLICITUDES{% endif %}</div>
+<div class="heading page-heading">
+  <div><h1>{{ title }}</h1><p class="muted">Consulta, organiza y da seguimiento a las solicitudes.</p></div>
+  <a class="btn" href="{% url 'ticket_new' %}"><svg><use href="#i-plus"/></svg>Nueva incidencia</a>
+</div>
+{% if report %}
+<div class="stats report-stats">
+ <article class="stat stat-1"><div class="stat-top"><span>Total de incidencias</span><div class="stat-icon"><svg><use href="#i-ticket"/></svg></div></div><strong>{{ total }}</strong><small>Solicitudes en la consulta</small><div class="stat-accent"></div></article>
+ <article class="stat stat-4"><div class="stat-top"><span>Resueltas</span><div class="stat-icon"><svg><use href="#i-check"/></svg></div></div><strong>{{ resolved }}</strong><small>Casos finalizados</small><div class="stat-accent"></div></article>
+ <article class="stat stat-2"><div class="stat-top"><span>Horas promedio</span><div class="stat-icon"><svg><use href="#i-clock"/></svg></div></div><strong>{{ average }}</strong><small>Tiempo de resolución</small><div class="stat-accent"></div></article>
+</div>
+{% endif %}
+<article class="panel filter-panel">
+ <div class="section-heading"><div class="section-icon"><svg><use href="#i-filter"/></svg></div><div><h2>Búsqueda y filtros</h2><p class="muted">Encuentra las incidencias que necesitas con mayor precisión.</p></div></div>
+ <form method="get" class="filter-form">
+   <div class="search-field"><label for="filter-q">Buscar incidencia</label><div class="search-input"><svg><use href="#i-search"/></svg><input id="filter-q" name="q" placeholder="Escribe el código o asunto de la incidencia..." value="{{ request.GET.q }}"></div></div>
+   <div class="filter-grid">
+    <div><label for="filter-status">Estado</label><select id="filter-status" name="status"><option value="">Todos los estados</option>{% for k,v in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="filter-priority">Prioridad</label><select id="filter-priority" name="priority"><option value="">Todas las prioridades</option>{% for k,v in priorities %}<option value="{{ k }}" {% if request.GET.priority == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label for="filter-category">Categoría</label><select id="filter-category" name="category"><option value="">Todas las categorías</option>{% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="filter-from">Desde</label><input id="filter-from" type="date" name="from" value="{{ request.GET.from }}"></div>
+    <div><label for="filter-to">Hasta</label><input id="filter-to" type="date" name="to" value="{{ request.GET.to }}"></div>
+   </div>
+   <div class="filter-footer"><span class="filter-hint"><svg><use href="#i-search"/></svg> Puedes combinar varios criterios de búsqueda.</span><div class="filter-buttons"><a class="secondary" href="{{ request.path }}"><svg><use href="#i-reset"/></svg>Limpiar</a><button class="btn" type="submit"><svg><use href="#i-filter"/></svg>Aplicar filtros</button></div></div>
+ </form>
+</article>
+{% if report %}
+<article class="panel report-panel">
+ <div class="panel-heading"><div class="section-heading"><div class="section-icon"><svg><use href="#i-chart"/></svg></div><div><h2>Incidencias por área</h2><p class="muted">Distribución de solicitudes según departamento.</p></div></div><div class="export-buttons"><a class="export-btn pdf" href="{% url 'export' 'pdf' %}?{{ request.GET.urlencode }}"><svg><use href="#i-download"/></svg> PDF</a><a class="export-btn excel" href="{% url 'export' 'xlsx' %}?{{ request.GET.urlencode }}"><svg><use href="#i-download"/></svg> Excel</a></div></div>
+ <div class="department-list">{% for d in departments %}<div class="department-item"><span>{{ d.requester__department|default:"Sin departamento" }}</span><strong>{{ d.total }}</strong></div>{% empty %}<div class="muted">No hay datos por departamento para esta consulta.</div>{% endfor %}</div>
+</article>
+{% endif %}
+<article class="panel results-panel">
+ <div class="panel-heading"><div class="section-heading"><div class="section-icon"><svg><use href="#i-ticket"/></svg></div><div><h2>Listado de incidencias</h2><p class="muted">Solicitudes que coinciden con los filtros seleccionados.</p></div></div><span class="results-count">{{ rows|length }} resultado{{ rows|length|pluralize:"s" }}</span></div>
+ {% include 'table.html' %}
+</article>
+{% endblock %}

@@ -1,7 +1,7 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load static %}
 {% block content %}
 <div class="loginbox">
-<div class="brandicon"><svg><use href="#i-headset"/></svg></div>
+<div class="login-brand"><img src="{% static 'brand/logo.png' %}" alt="SoporteTI"></div>
 <div class="eyebrow">MESA DE AYUDA INTERNA</div>
 <h1>Bienvenido a SoporteTI</h1><p class="muted">Un solo lugar para resolver tus incidencias.</p>
 <form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn full" type="submit">Iniciar sesión <svg><use href="#i-power"/></svg></button></form>

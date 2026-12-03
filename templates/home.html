@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="eyebrow">RESUMEN GENERAL</div>
-<div class="heading"><div><h1>Panel de incidencias</h1><p class="muted">Hola, {{ user.first_name|default:user.username }}. Aquí tienes el estado actual de tus solicitudes.</p></div><a class="btn" href="{% url 'ticket_new' %}"><svg><use href="#i-plus"/></svg>Nueva incidencia</a></div>
+<div class="dashboard-welcome"><div class="eyebrow">RESUMEN GENERAL</div>
+<div class="heading"><div><h1>Panel de incidencias</h1><p class="muted">Hola, {{ user.first_name|default:user.username }}. Aquí tienes el estado actual de tus solicitudes.</p></div><a class="btn" href="{% url 'ticket_new' %}"><svg><use href="#i-plus"/></svg>Nueva incidencia</a></div></div>
 <div class="stats">
 {% for label,count in stats %}
-<article class="stat stat-{{ forloop.counter }}"><div class="stat-top"><span>{{ label }}</span><div class="stat-icon"><svg><use href="{% if forloop.counter == 1 %}#i-ticket{% elif forloop.counter == 4 %}#i-check{% else %}#i-clock{% endif %}"/></svg></div></div><strong>{{ count }}</strong><small>Incidencias registradas</small></article>
+<article class="stat stat-{{ forloop.counter }}"><div class="stat-top"><span>{{ label }}</span><div class="stat-icon"><svg><use href="{% if forloop.counter == 1 %}#i-ticket{% elif forloop.counter == 4 %}#i-check{% else %}#i-clock{% endif %}"/></svg></div></div><strong>{{ count }}</strong><small>Incidencias registradas</small><div class="stat-accent"></div></article>
 {% endfor %}
 </div>
 <article class="panel"><div class="panel-heading"><div><h2>Incidencias recientes</h2><p class="muted">Últimas solicitudes disponibles en tu espacio.</p></div><a class="secondary" href="{% url 'tickets' %}">Ver todas →</a></div>{% include 'table.html' %}</article>

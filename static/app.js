@@ -7,7 +7,7 @@
   const theme = () => root.dataset.bsTheme === "dark" ? "dark" : "light";
   const swal = () => window.Swal;
   const popup = (options) => {
-    if (swal()) return swal().fire({confirmButtonColor:"#356bd7", cancelButtonColor:"#64748b", ...options});
+    if (swal()) return swal().fire({buttonsStyling:false, customClass:{popup:"st-alert",title:"st-alert-title",htmlContainer:"st-alert-copy",confirmButton:"st-confirm",cancelButton:"st-cancel",icon:"st-alert-icon",actions:"st-alert-actions",timerProgressBar:"st-alert-progress"}, showClass:{popup:"st-alert-in"},hideClass:{popup:"st-alert-out"}, ...options, didOpen:el=>{el.classList.toggle("st-destructive",options.confirmButtonColor==="#dc3545"); if(options.didOpen) options.didOpen(el);}});
     if (options.showCancelButton) return Promise.resolve({isConfirmed: window.confirm(options.title + "\n" + (options.text || ""))});
     if (!options.toast) window.alert([options.title,options.text].filter(Boolean).join("\n"));
     return Promise.resolve({isConfirmed:true});
@@ -32,8 +32,23 @@
     };
     try {
       if (document.startViewTransition && !reduced.matches) {
-        const transition = document.startViewTransition(apply);
-        await transition.finished.catch(() => {});
+        const rect = themeButton.getBoundingClientRect();
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        root.classList.add("theme-reveal");
+        try {
+          const transition = document.startViewTransition(apply);
+          await transition.ready;
+          root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius+4}px at ${x}px ${y}px)`]}, {duration:850,easing:"cubic-bezier(.22,.72,.22,1)",pseudoElement:"::view-transition-new(root)"});
+          await transition.finished.catch(()=>{});
+        } catch (_) { if(theme()!==next) apply(); }
+        finally {root.classList.remove("theme-reveal");}
+      } else if (!reduced.matches && themeButton) {
+        const rect=themeButton.getBoundingClientRect();
+        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+        const veil=document.createElement("div");veil.className="theme-veil";veil.style.background=next==="dark"?"#111827":"#f4f6fa";document.body.append(veil);
+        try {await veil.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius+4}px at ${x}px ${y}px)`]}, {duration:480,easing:"ease-in-out",fill:"forwards"}).finished;apply();await veil.animate({opacity:[1,0]},{duration:240,fill:"forwards"}).finished;} catch(_){apply();} finally{veil.remove();}
       } else { apply(); }
       themeButton.classList.remove("theme-pop");
       void themeButton.offsetWidth;

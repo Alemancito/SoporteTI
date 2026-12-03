@@ -57,3 +57,6 @@ python setup_ui.py
 ```
 
 Django prioriza automáticamente los recursos locales en static/vendor. Si no hay red ni copia local, el CSS propio conserva la apariencia básica y las alertas tienen respaldo nativo del navegador. El modo claro/oscuro se guarda en el navegador.
+
+### Diseño V3
+Marca local PNG, favicon, filtros agrupados, estados vacíos, alertas personalizadas y transición de tema circular (View Transitions API en navegadores compatibles, con alternativa visual y respeto a movimiento reducido).

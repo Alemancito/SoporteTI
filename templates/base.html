@@ -9,15 +9,17 @@
 <link rel="stylesheet" href="{% ui_asset 'bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% ui_asset 'sweetalert2.min.css' %}">
 <link rel="stylesheet" href="{% static 'app.css' %}">
+<link rel="stylesheet" href="{% static 'polish.css' %}?v=3">
+<link rel="icon" type="image/png" href="{% static 'brand/favicon.png' %}">
 <script defer src="{% ui_asset 'bootstrap.bundle.min.js' %}"></script>
 <script defer src="{% ui_asset 'sweetalert2.all.min.js' %}"></script>
-<script defer src="{% static 'app.js' %}"></script>
+<script defer src="{% static 'app.js' %}?v=3"></script>
 </head>
 <body>
 {% include 'icons.html' %}
 {% if user.is_authenticated %}
 <aside class="sidebar" id="sidebar">
-<a class="brand" href="{% url 'home' %}"><span class="brandicon"><svg><use href="#i-headset"/></svg></span><span>Soporte<span class="brand-accent">TI</span><small>Mesa de ayuda</small></span></a>
+<a class="brand" href="{% url 'home' %}"><span class="brand-plate"><img src="{% static 'brand/logo.png' %}" alt="SoporteTI"></span><small class="brand-subtitle">MESA DE AYUDA INTERNA</small></a>
 <div class="navlabel">ESPACIO DE TRABAJO</div>
 <nav aria-label="Menú principal">
 {% with current=request.resolver_match.url_name %}
