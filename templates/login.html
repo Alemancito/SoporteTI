@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<div class="loginbox"><div class="brandicon">S</div><h1>Bienvenido a SoporteTI</h1><p class="muted">Ingresa a tu espacio de soporte técnico.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn full">Iniciar sesión</button></form><p class="footnote">Mesa de ayuda interna · Proyecto académico</p></div>{% endblock %}

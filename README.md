@@ -1,2 +1,50 @@
-# SoporteTI
-Sistema de Gestión de Incidencias y Soporte Técnico — Ingeniería de Software UES.
+# SoporteTI · Gestión de incidencias
+Proyecto académico de Ingeniería de Software. Aplicación Django local. Rama desarrollo para pruebas y mejoras; main para versiones verificadas.
+
+## Instalación Windows (PowerShell)
+Requisitos: Python 3.12 o 3.13, MySQL 8 y Git. Desde la raíz de esta rama:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+notepad .env
+```
+
+En MySQL Workbench o cliente mysql, como administrador, ejecute (cambie la clave):
+
+```sql
+CREATE DATABASE IF NOT EXISTS soporteti CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'soporteti'@'localhost' IDENTIFIED BY 'CAMBIAR_CLAVE';
+GRANT ALL PRIVILEGES ON soporteti.* TO 'soporteti'@'localhost';
+GRANT ALL PRIVILEGES ON test_soporteti.* TO 'soporteti'@'localhost';
+```
+
+Asegure que .env coincide con su usuario/clave. Si ya existe el usuario MySQL, use su clave real.
+```powershell
+.\.venv\Scripts\python.exe manage.py makemigrations desk
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_demo
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Abra http://127.0.0.1:8000/. Cuentas demo: admin, empleado, tecnico y tecnico2. Contraseña inicial para todas: DemoSoporte2026! Solo para demostración local; no usar en producción.
+
+## Flujo de demostración
+Empleado crea ticket con título, categoría, urgencia y descripción (mínimo 20 caracteres); evidencia JPG/PNG opcional. Administrador asigna técnico y prioridad. Técnico abre el caso, pasa a En proceso, puede poner En espera y volver a En proceso, finalmente registra solución y cierra. Empleado consulta bitácora y notificaciones. Administrador filtra historial y exporta PDF/XLSX.
+
+## Pruebas
+```powershell
+.\.venv\Scripts\python.exe manage.py test desk -v 2
+```
+Las pruebas usan una base separada test_soporteti. Para una revisión rápida sin MySQL, solo durante desarrollo:
+```powershell
+$env:DESK_SQLITE="1"
+.\.venv\Scripts\python.exe manage.py test desk -v 2
+Remove-Item Env:DESK_SQLITE
+```
+La entrega debe probarse con MySQL. No registrar resultados como exitosos hasta ejecutar.
+
+## Arquitectura y patrones
+Django monolítico MVT. Modelos User, Category, Ticket, Event y Notification; vistas con permisos y formularios, plantillas HTML/CSS local. State (desk/states.py) controla transiciones y solución obligatoria; Strategy (desk/reports.py) selecciona PDF o Excel. La desactivación de cuentas y restricción de borrado de tickets preservan historial. El sistema no requiere CDN ni internet al ejecutarse. No está configurado para producción pública.
