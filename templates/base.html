@@ -42,7 +42,7 @@
 <button type="button" class="iconbutton theme-toggle" id="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema"><svg class="theme-sun"><use href="#i-sun"/></svg><svg class="theme-moon"><use href="#i-moon"/></svg></button>
 {% if user.is_authenticated %}
 <div class="profile"><div class="avatar">{{ user.username|first|upper }}</div><div><strong>{{ user }}</strong><small>{{ user.get_role_display }}</small></div></div>
-<form method="post" action="{% url 'logout' %}" data-confirm="¿Deseas cerrar tu sesión?" data-confirm-title="Cerrar sesión" data-confirm-label="Salir" class="logout-form">{% csrf_token %}<button class="logout" type="submit"><svg><use href="#i-power"/></svg><span>Cerrar sesión</span></button></form>
+<form method="post" action="{% url 'logout' %}" data-confirm="¿Deseas cerrar tu sesión?" data-confirm-title="Cerrar sesión" data-confirm-label="Salir" class="logout-form">{% csrf_token %}<button class="logout" type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><svg><use href="#i-power"/></svg><span>Cerrar sesión</span></button></form>
 {% endif %}
 </div>
 </header>
