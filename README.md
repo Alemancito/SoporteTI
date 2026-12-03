@@ -48,3 +48,12 @@ La entrega debe probarse con MySQL. No registrar resultados como exitosos hasta 
 
 ## Arquitectura y patrones
 Django monolítico MVT. Modelos User, Category, Ticket, Event y Notification; vistas con permisos y formularios, plantillas HTML/CSS local. State (desk/states.py) controla transiciones y solución obligatoria; Strategy (desk/reports.py) selecciona PDF o Excel. La desactivación de cuentas y restricción de borrado de tickets preservan historial. El sistema no requiere CDN ni internet al ejecutarse. No está configurado para producción pública.
+
+## Interfaz visual sin conexión
+Se usan Bootstrap 5.3.8 y SweetAlert2 11.26.25, además de iconos SVG locales y CSS propio. Por defecto las bibliotecas se sirven desde jsDelivr. Para descargar una copia local de las bibliotecas y sus licencias antes de la defensa, ejecute una vez con internet:
+
+```powershell
+python setup_ui.py
+```
+
+Django prioriza automáticamente los recursos locales en static/vendor. Si no hay red ni copia local, el CSS propio conserva la apariencia básica y las alertas tienen respaldo nativo del navegador. El modo claro/oscuro se guarda en el navegador.

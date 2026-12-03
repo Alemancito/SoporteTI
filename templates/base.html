@@ -1,3 +1,54 @@
-{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}SoporteTI{% endblock %}</title><link rel="stylesheet" href="{% static 'app.css' %}"></head><body>
-{% if user.is_authenticated %}<aside class="sidebar"><a class="brand" href="{% url 'home' %}"><b class="brandicon">S</b><span>SoporteTI<small>Mesa de ayuda</small></span></a><p class="navlabel">ESPACIO DE TRABAJO</p><nav><a href="{% url 'home' %}">▦ &nbsp; Panel principal</a>{% if user.role == 'admin' or user.is_superuser %}<a href="{% url 'users' %}">♙ &nbsp; Usuarios</a>{% endif %}<a href="{% url 'tickets' %}">▤ &nbsp; Incidencias</a>{% if user.role != 'employee' or user.is_superuser %}<a href="{% url 'assignments' %}">↗ &nbsp; Asignaciones</a>{% endif %}<a href="{% url 'tracking' %}">◷ &nbsp; Seguimiento</a><a href="{% url 'history' %}">▥ &nbsp; Historial y reportes</a><a href="{% url 'notifications' %}">◉ &nbsp; Notificaciones</a></nav><div class="account"><strong>{{ user }}</strong><small>{{ user.get_role_display }}</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="logout">Cerrar sesión</button></form></div></aside>{% endif %}
-<main class="{% if user.is_authenticated %}workspace{% else %}loginspace{% endif %}">{% if user.is_authenticated %}<header><span>Servicio de soporte / Gestión interna</span><span>{{ user.get_role_display }}</span></header>{% endif %}<section class="content">{% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}{% block content %}{% endblock %}</section></main></body></html>
+{% load static ui_assets %}
+<!doctype html>
+<html lang="es" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}SoporteTI{% endblock %}</title>
+<script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("soporteti-theme")==="dark"?"dark":"light"}catch(e){}</script>
+<link rel="stylesheet" href="{% ui_asset 'bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% ui_asset 'sweetalert2.min.css' %}">
+<link rel="stylesheet" href="{% static 'app.css' %}">
+<script defer src="{% ui_asset 'bootstrap.bundle.min.js' %}"></script>
+<script defer src="{% ui_asset 'sweetalert2.all.min.js' %}"></script>
+<script defer src="{% static 'app.js' %}"></script>
+</head>
+<body>
+{% include 'icons.html' %}
+{% if user.is_authenticated %}
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="{% url 'home' %}"><span class="brandicon"><svg><use href="#i-headset"/></svg></span><span>Soporte<span class="brand-accent">TI</span><small>Mesa de ayuda</small></span></a>
+<div class="navlabel">ESPACIO DE TRABAJO</div>
+<nav aria-label="Menú principal">
+{% with current=request.resolver_match.url_name %}
+<a class="{% if current == 'home' %}active{% endif %}" href="{% url 'home' %}"><svg><use href="#i-grid"/></svg>Panel principal</a>
+{% if user.role == 'admin' or user.is_superuser %}<a class="{% if current == 'users' or current == 'user_new' or current == 'user_edit' %}active{% endif %}" href="{% url 'users' %}"><svg><use href="#i-users"/></svg>Usuarios</a>{% endif %}
+<a class="{% if current == 'tickets' or current == 'ticket_new' or current == 'detail' or current == 'ticket_edit' %}active{% endif %}" href="{% url 'tickets' %}"><svg><use href="#i-ticket"/></svg>Incidencias</a>
+{% if user.role != 'employee' or user.is_superuser %}<a class="{% if current == 'assignments' %}active{% endif %}" href="{% url 'assignments' %}"><svg><use href="#i-assign"/></svg>Asignaciones</a>{% endif %}
+<a class="{% if current == 'tracking' %}active{% endif %}" href="{% url 'tracking' %}"><svg><use href="#i-clock"/></svg>Seguimiento</a>
+<a class="{% if current == 'history' %}active{% endif %}" href="{% url 'history' %}"><svg><use href="#i-chart"/></svg>Historial y reportes</a>
+<a class="{% if current == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}"><svg><use href="#i-bell"/></svg>Notificaciones</a>
+{% endwith %}
+</nav>
+<div class="sidebar-footer"><span class="online-dot"></span> Espacio de soporte interno<small>SoporteTI · v1.0</small></div>
+</aside>
+{% endif %}
+<main class="{% if user.is_authenticated %}workspace{% else %}loginspace{% endif %}">
+<header class="{% if not user.is_authenticated %}guest-header{% endif %}">
+{% if user.is_authenticated %}
+<div class="header-left d-flex align-items-center gap-2"><button type="button" class="iconbutton mobile-menu" id="menu-toggle" aria-label="Mostrar menú" aria-expanded="false" aria-controls="sidebar"><svg><use href="#i-menu"/></svg></button><span class="breadcrumb-text">Servicio de soporte <span>/</span> Gestión interna</span></div>
+{% endif %}
+<div class="header-actions d-flex align-items-center gap-2">
+<button type="button" class="iconbutton theme-toggle" id="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema"><svg class="theme-sun"><use href="#i-sun"/></svg><svg class="theme-moon"><use href="#i-moon"/></svg></button>
+{% if user.is_authenticated %}
+<div class="profile"><div class="avatar">{{ user.username|first|upper }}</div><div><strong>{{ user }}</strong><small>{{ user.get_role_display }}</small></div></div>
+<form method="post" action="{% url 'logout' %}" data-confirm="¿Deseas cerrar tu sesión?" data-confirm-title="Cerrar sesión" data-confirm-label="Salir" class="logout-form">{% csrf_token %}<button class="logout" type="submit"><svg><use href="#i-power"/></svg><span>Cerrar sesión</span></button></form>
+{% endif %}
+</div>
+</header>
+<section class="content container-fluid">
+{% for message in messages %}<div class="notice {{ message.tags }}" data-message-level="{{ message.level_tag }}" role="status">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</section>
+</main>
+</body></html>
