@@ -28,7 +28,7 @@ def visible(user):
         return qs.filter(Q(technician=user)|Q(requester=user))
     return qs.filter(requester=user)
 def notify(user,ticket,message):
-    Notification.objects.create(user=user,ticket=ticket,message=message)
+    Notification.objects.create(user=user,ticket=ticket,message=message[:250])
 def event(user,ticket,comment,previous="",current=""):
     Event.objects.create(author=user,ticket=ticket,comment=comment,previous=previous,current=current)
 def filtered(request,qs):
@@ -75,9 +75,10 @@ def user_edit(request,pk=None):
     obj=get_object_or_404(User,pk=pk) if pk else None
     if obj and (obj.is_superuser or obj==request.user):
         raise PermissionDenied
-    form=AccountForm(request.POST or None,instance=obj)
+    original_role=obj.role if obj else None
+    form=AccountForm(request.POST if request.method=="POST" else None,instance=obj)
     if request.method=="POST" and form.is_valid():
-        if obj and obj.role==User.Role.TECH and form.cleaned_data["role"]!=User.Role.TECH and obj.assigned.exclude(status="done").exists():
+        if obj and original_role==User.Role.TECH and form.cleaned_data["role"]!=User.Role.TECH and obj.assigned.exclude(status="done").exists():
             form.add_error("role","Reasigne sus tickets activos primero.")
         else:
             form.save()
@@ -103,7 +104,7 @@ def tickets(request):
     return page(request,visible(request.user),"Incidencias")
 @login_required
 def ticket_new(request):
-    form=TicketForm(request.POST or None,request.FILES or None)
+    form=TicketForm(request.POST if request.method=="POST" else None,request.FILES if request.method=="POST" else None)
     if request.method=="POST" and form.is_valid():
         with transaction.atomic():
             ticket=form.save(commit=False)
@@ -225,8 +226,6 @@ def tracking(request):
 @login_required
 def history(request):
     qs=visible(request.user)
-    if not admin(request.user):
-        qs=qs.exclude(technician__isnull=True,status="open") if request.user.role==User.Role.TECH else qs
     rows=filtered(request,qs)
     done=[t for t in rows if t.closed_at]
     average=round(sum((t.closed_at-t.created_at).total_seconds()/3600 for t in done)/len(done),2) if done else 0

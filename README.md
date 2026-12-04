@@ -60,3 +60,23 @@ Django prioriza automáticamente los recursos locales en static/vendor. Si no ha
 
 ### Diseño V3
 Marca local PNG, favicon, filtros agrupados, estados vacíos, alertas personalizadas y transición de tema circular (View Transitions API en navegadores compatibles, con alternativa visual y respeto a movimiento reducido).
+
+## Validación final V4
+Solo el administrador asigna técnicos; los técnicos ven sus tickets asignados y los que hayan reportado. Las transiciones válidas se muestran en el formulario. Las notificaciones pueden abrirse individualmente y quedan leídas. Los filtros de fecha usan límites del día local y no dependen de las tablas de zona horaria de MySQL.
+
+Si ya tiene el entorno virtual activo (por ejemplo, en la carpeta superior), ejecute desde la carpeta que contiene manage.py:
+
+```powershell
+Copy-Item .env.example .env # solo si .env no existe
+notepad .env
+Remove-Item Env:DESK_SQLITE -ErrorAction SilentlyContinue
+python manage.py makemigrations desk
+python manage.py migrate
+python manage.py seed_demo
+python manage.py check
+python manage.py test desk -v 2
+python manage.py runserver
+```
+Las bases SQLite y MySQL son independientes; los datos de prueba existentes en SQLite no se copian automáticamente. No incluya .env, datos reales ni imágenes confidenciales en Git.
+
+Opcional: python manage.py seed_demo --tickets añade cuatro tickets ficticios en distintos estados para capturas y demostración. No los presente como evidencia de pruebas ejecutadas ni como datos de la organización real.

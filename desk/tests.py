@@ -118,3 +118,15 @@ class DeskTests(TestCase):
         self.client.force_login(self.tech)
         self.assertEqual(self.client.get(self.url).status_code,404)
         self.assertFalse(Notification.objects.filter(user=self.tech,ticket=self.ticket).exists())
+
+    def test_active_technician_cannot_change_role(self):
+        self.ticket.technician=self.tech
+        self.ticket.save()
+        self.client.force_login(self.admin)
+        r=self.client.post(reverse("user_edit",args=[self.tech.pk]),{"username":"tech","first_name":"","last_name":"","email":"","department":"TI","role":"employee","password":""})
+        self.assertEqual(r.status_code,200)
+        self.tech.refresh_from_db()
+        self.assertEqual(self.tech.role,"tech")
+        self.client.post(reverse("user_toggle",args=[self.tech.pk]))
+        self.tech.refresh_from_db()
+        self.assertTrue(self.tech.is_active)
