@@ -79,7 +79,9 @@ html.theme-reveal::view-transition-old(root){z-index:1}
 html.theme-reveal::view-transition-new(root){z-index:2}
 .theme-veil{position:fixed;inset:0;z-index:99999;pointer-events:none;clip-path:circle(0)}
 /* SweetAlert2 con identidad propia, mismo tema que la aplicación. */
-.swal2-container.swal2-backdrop-show{background:rgba(10,20,40,.46)!important;backdrop-filter:blur(3px)}
+.swal2-container.st-modal-container.swal2-backdrop-show{background:rgba(10,20,40,.46)!important;backdrop-filter:blur(3px)}
+.swal2-container.st-toast-container{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important}
+.swal2-container.st-toast-container .swal2-popup{pointer-events:auto}
 .swal2-popup.st-alert{border:1px solid var(--line)!important;border-top:4px solid var(--brand)!important;border-radius:23px!important;box-shadow:var(--alert-shadow)!important;padding:27px 24px 25px!important}
 .swal2-popup.st-alert.st-destructive{border-top-color:#cf4054!important}
 .st-alert-title.swal2-title{font-family:"Segoe UI",Arial,sans-serif;font-size:22px;font-weight:750;letter-spacing:-.5px;padding:12px 8px 0}

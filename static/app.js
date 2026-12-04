@@ -7,7 +7,7 @@
   const theme = () => root.dataset.bsTheme === "dark" ? "dark" : "light";
   const swal = () => window.Swal;
   const popup = (options) => {
-    if (swal()) return swal().fire({buttonsStyling:false, customClass:{popup:"st-alert",title:"st-alert-title",htmlContainer:"st-alert-copy",confirmButton:"st-confirm",cancelButton:"st-cancel",icon:"st-alert-icon",actions:"st-alert-actions",timerProgressBar:"st-alert-progress"}, showClass:{popup:"st-alert-in"},hideClass:{popup:"st-alert-out"}, ...options, didOpen:el=>{el.classList.toggle("st-destructive",options.confirmButtonColor==="#dc3545"); if(options.didOpen) options.didOpen(el);}});
+    if (swal()) return swal().fire({buttonsStyling:false, backdrop:!options.toast, customClass:{container:options.toast?"st-toast-container":"st-modal-container",popup:"st-alert",title:"st-alert-title",htmlContainer:"st-alert-copy",confirmButton:"st-confirm",cancelButton:"st-cancel",icon:"st-alert-icon",actions:"st-alert-actions",timerProgressBar:"st-alert-progress"}, showClass:{popup:"st-alert-in"},hideClass:{popup:"st-alert-out"}, ...options, didOpen:el=>{el.classList.toggle("st-destructive",options.confirmButtonColor==="#dc3545"); if(options.didOpen) options.didOpen(el);}});
     if (options.showCancelButton) return Promise.resolve({isConfirmed: window.confirm(options.title + "\n" + (options.text || ""))});
     if (!options.toast) window.alert([options.title,options.text].filter(Boolean).join("\n"));
     return Promise.resolve({isConfirmed:true});
