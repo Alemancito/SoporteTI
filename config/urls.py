@@ -20,4 +20,5 @@ urlpatterns = [
     path("historial/", views.history, name="history"),
     path("reportes/<str:fmt>/", views.export, name="export"),
     path("notificaciones/", views.notifications, name="notifications"),
+    path("notificaciones/<int:pk>/abrir/", views.notification_open, name="notification_open"),
 ]

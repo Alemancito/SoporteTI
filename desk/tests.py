@@ -59,3 +59,62 @@ class DeskTests(TestCase):
         self.assertEqual(result.status_code,302)
         self.employee.refresh_from_db()
         self.assertTrue(self.employee.check_password("test-pass-123"))
+
+    def test_technician_cannot_assign(self):
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get(self.url).status_code,404)
+        self.assertEqual(self.client.post(self.url,{"action":"assign","technician":self.tech.pk,"priority":"high"}).status_code,404)
+    def test_employee_cannot_assign_own_ticket(self):
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.post(self.url,{"action":"assign","technician":self.tech.pk,"priority":"high"}).status_code,403)
+    def test_employee_edit_delete_unassigned(self):
+        self.client.force_login(self.employee)
+        r=self.client.post(reverse("ticket_edit",args=[self.ticket.pk]),{"title":"Nuevo título","category":self.cat.pk,"urgency":"low","description":"Descripción actualizada para la incidencia."})
+        self.assertEqual(r.status_code,302)
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.title,"Nuevo título")
+        self.assertEqual(self.client.post(reverse("ticket_delete",args=[self.ticket.pk])).status_code,302)
+        self.assertFalse(Ticket.objects.filter(pk=self.ticket.pk).exists())
+    def test_assigned_ticket_cannot_be_deleted(self):
+        self.ticket.technician=self.tech
+        self.ticket.save()
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.post(reverse("ticket_delete",args=[self.ticket.pk])).status_code,403)
+    def test_wait_resume_and_comment(self):
+        self.ticket.technician=self.tech
+        self.ticket.save()
+        self.client.force_login(self.tech)
+        for state in ["work","wait","work"]:
+            self.assertEqual(self.client.post(self.url,{"action":"status","status":state}).status_code,302)
+        self.assertEqual(self.client.post(self.url,{"action":"comment","comment":"Diagnóstico completado."}).status_code,302)
+        self.assertTrue(self.ticket.events.filter(comment="Diagnóstico completado.").exists())
+    def test_notification_read_and_ownership(self):
+        n=Notification.objects.create(user=self.employee,ticket=self.ticket,message="Prueba")
+        url=reverse("notification_open",args=[n.pk])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(url).status_code,404)
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.post(url).status_code,302)
+        n.refresh_from_db()
+        self.assertTrue(n.read)
+    def test_search_and_date_filter(self):
+        from django.utils import timezone
+        day=timezone.localdate().isoformat()
+        self.client.force_login(self.admin)
+        r=self.client.get(reverse("tickets"),{"q":self.ticket.code,"from":day,"to":day})
+        self.assertEqual(r.status_code,200)
+        self.assertContains(r,self.ticket.title)
+        self.assertEqual(len(r.context["rows"]),1)
+    def test_non_admin_cannot_export(self):
+        self.client.force_login(self.employee)
+        self.assertEqual(self.client.get(reverse("export",args=["xlsx"])).status_code,403)
+    def test_reassign_hides_ticket_from_old_technician(self):
+        self.ticket.technician=self.tech
+        self.ticket.save()
+        new=User.objects.create_user(username="tech2",role="tech",password="test-pass-123")
+        Notification.objects.create(user=self.tech,ticket=self.ticket,message="Asignación anterior")
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(self.url,{"action":"assign","technician":new.pk,"priority":"high"}).status_code,302)
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get(self.url).status_code,404)
+        self.assertFalse(Notification.objects.filter(user=self.tech,ticket=self.ticket).exists())

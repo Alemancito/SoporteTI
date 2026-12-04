@@ -5,6 +5,8 @@ from django.db import transaction
 from django.db.models import Q, Case, When, Value, IntegerField
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import FileResponse, Http404
+from django.utils import timezone
+from datetime import datetime, time, timedelta
 from django.views.decorators.http import require_POST
 from .models import User, Ticket, Event, Notification
 from .forms import AccountForm, TicketForm, AssignForm, StatusForm, CommentForm
@@ -23,7 +25,7 @@ def visible(user):
     if admin(user):
         return qs
     if user.role == User.Role.TECH:
-        return qs.filter(Q(technician=user)|Q(status="open",technician__isnull=True)|Q(requester=user))
+        return qs.filter(Q(technician=user)|Q(requester=user))
     return qs.filter(requester=user)
 def notify(user,ticket,message):
     Notification.objects.create(user=user,ticket=ticket,message=message)
@@ -39,16 +41,21 @@ def filtered(request,qs):
         qs=qs.filter(condition)
     for key in ("status","priority","category"):
         value=request.GET.get(key)
-        if value and (key!="category" or value.isdecimal()):
+        if value and (key!="category" or (value.isascii() and value.isdecimal() and len(value)<=18)):
             qs=qs.filter(**{key:value})
-    for key,lookup in [("from","created_at__date__gte"),("to","created_at__date__lte")]:
+    for key,lookup in [("from","created_at__gte"),("to","created_at__lt")]:
         from django.utils.dateparse import parse_date
         try:
             value=parse_date(request.GET.get(key,""))
         except ValueError:
             value=None
         if value:
-            qs=qs.filter(**{lookup:value})
+            try:
+                day = value + timedelta(days=1) if key=="to" else value
+                bound = timezone.make_aware(datetime.combine(day,time.min))
+                qs=qs.filter(**{lookup:bound})
+            except (OverflowError,ValueError):
+                pass
     return qs.order_by(Case(When(priority="critical",then=Value(0)),When(priority="high",then=Value(1)),When(priority="medium",then=Value(2)),default=Value(3),output_field=IntegerField()),"-created_at")
 def page(request,qs,title,**extra):
     from .models import Category
@@ -114,14 +121,24 @@ def ticket_edit(request,pk):
     t=get_object_or_404(visible(request.user),pk=pk)
     if not can_edit(request.user,t):
         raise PermissionDenied
-    form=TicketForm(request.POST or None,request.FILES or None,instance=t)
-    if request.method=="POST" and form.is_valid():
-        obj=form.save(commit=False)
-        obj.priority=obj.urgency
-        obj.save()
-        event(request.user,obj,"Datos de incidencia actualizados.")
-        messages.success(request,"Cambios guardados.")
-        return redirect("detail",pk=pk)
+    if request.method=="POST":
+        with transaction.atomic():
+            t=get_object_or_404(Ticket.objects.select_for_update(),pk=pk)
+            if not can_edit(request.user,t):
+                raise PermissionDenied
+            old=t.attachment
+            form=TicketForm(request.POST,request.FILES,instance=t)
+            if form.is_valid():
+                obj=form.save(commit=False)
+                obj.priority=obj.urgency
+                obj.save()
+                if old and old.name!=obj.attachment.name:
+                    transaction.on_commit(lambda: old.delete(save=False))
+                event(request.user,obj,"Datos de incidencia actualizados.")
+                messages.success(request,"Cambios guardados.")
+                return redirect("detail",pk=pk)
+    else:
+        form=TicketForm(instance=t)
     return render(request,"form.html",{"form":form,"title":"Editar incidencia"})
 @login_required
 @require_POST
@@ -148,21 +165,24 @@ def evidence(request,pk):
 @login_required
 def detail(request,pk):
     t=get_object_or_404(visible(request.user),pk=pk)
-    can_assign=staff(request.user) and t.status!="done" and (admin(request.user) or t.technician_id in (None,request.user.pk))
+    can_assign=admin(request.user) and t.status!="done"
     can_progress=t.technician_id is not None and (admin(request.user) or t.technician_id==request.user.pk) and t.status!="done"
     can_comment=admin(request.user) or request.user.pk in (t.requester_id,t.technician_id)
     af=AssignForm(initial={"technician":t.technician,"priority":t.priority})
-    sf=StatusForm()
+    sf=StatusForm(ticket=t)
     cf=CommentForm()
     if request.method=="POST":
         action=request.POST.get("action")
         try:
             with transaction.atomic():
                 t=get_object_or_404(Ticket.objects.select_for_update(),pk=pk)
-                if action=="assign" and staff(request.user) and t.status!="done" and (admin(request.user) or t.technician_id in (None,request.user.pk)):
+                if action=="assign" and admin(request.user) and t.status!="done":
                     af=AssignForm(request.POST)
                     if af.is_valid():
+                        old_tech_id=t.technician_id
                         t.technician=af.cleaned_data["technician"]
+                        if old_tech_id and old_tech_id!=t.technician_id:
+                            Notification.objects.filter(user_id=old_tech_id,ticket=t).delete()
                         t.priority=af.cleaned_data["priority"]
                         t.save()
                         event(request.user,t,f"Asignada a {t.technician}. Prioridad: {t.get_priority_display()}.")
@@ -170,8 +190,8 @@ def detail(request,pk):
                         notify(t.technician,t,f"Nueva asignación: {t.code}.")
                         messages.success(request,"Asignación guardada.")
                         return redirect("detail",pk=pk)
-                elif action=="status" and t.technician_id and (admin(request.user) or t.technician_id==request.user.pk):
-                    sf=StatusForm(request.POST)
+                elif action=="status" and t.status!="done" and t.technician_id and (admin(request.user) or t.technician_id==request.user.pk):
+                    sf=StatusForm(request.POST,ticket=t)
                     if sf.is_valid():
                         previous=t.status
                         change_state(t,sf.cleaned_data["status"],sf.cleaned_data["solution"])
@@ -179,6 +199,8 @@ def detail(request,pk):
                         event(request.user,t,f"Estado actualizado a {t.get_status_display()}.",previous,t.status)
                         if t.status=="done":
                             notify(t.requester,t,f"{t.code} fue resuelta.")
+                        else:
+                            notify(t.requester,t,f"{t.code}: {t.get_status_display()}.")
                         messages.success(request,"Estado actualizado.")
                         return redirect("detail",pk=pk)
                 elif action=="comment" and (admin(request.user) or request.user.pk in (t.requester_id,t.technician_id)):
@@ -224,4 +246,13 @@ def notifications(request):
     if request.method=="POST":
         qs.update(read=True)
         return redirect("notifications")
-    return render(request,"notifications.html",{"rows":qs})
+    return render(request,"notifications.html",{"rows":qs.filter(ticket__in=visible(request.user))})
+
+@login_required
+@require_POST
+def notification_open(request,pk):
+    n=get_object_or_404(Notification,user=request.user,pk=pk,ticket__in=visible(request.user))
+    n.read=True
+    n.save(update_fields=["read"])
+    return redirect("detail",pk=n.ticket_id)
+

@@ -49,7 +49,13 @@ class AssignForm(forms.Form):
 
 class StatusForm(forms.Form):
     status = forms.ChoiceField(label="Nuevo estado", choices=Ticket.Status.choices)
-    solution = forms.CharField(label="Solución aplicada", required=False, widget=forms.Textarea(attrs={"rows":3}))
+    solution = forms.CharField(label="Solución aplicada", required=False, max_length=4000, widget=forms.Textarea(attrs={"rows":3}), help_text="Obligatoria al resolver la incidencia.")
+    def __init__(self,*args,ticket=None,**kwargs):
+        super().__init__(*args,**kwargs)
+        if ticket:
+            from .states import STATES
+            allowed = STATES[ticket.status].allowed
+            self.fields["status"].choices=[(key,label) for key,label in Ticket.Status.choices if key in allowed]
 
 class CommentForm(forms.Form):
     comment = forms.CharField(label="Comentario", max_length=2000, widget=forms.Textarea(attrs={"rows":2}))
